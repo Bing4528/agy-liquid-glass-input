@@ -1,0 +1,35 @@
+{
+  "name": "agy-liquid-glass-input",
+  "version": "2.0.0",
+  "description": "Global Apple Liquid Glass UI & Motion Suite for Google Antigravity — 165Hz GPU-optimized dynamic refraction, adaptive composer, floating sidebar, Settings glass, conversation stream, FastPick palette, workbench panes, 6 presets, and 1-click deployment.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "antigravity",
+    "google-antigravity",
+    "liquid-glass",
+    "apple-liquid-glass",
+    "theme",
+    "ui-plugin",
+    "165hz"
+  ],
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "build": "node scripts/build.mjs",
+    "install:local": "node scripts/install-local.mjs",
+    "uninstall:local": "node scripts/uninstall-local.mjs",
+    "test": "node test/run-all.mjs",
+    "test:unit": "node test/unit.test.mjs",
+    "test:server": "node test/server.test.mjs",
+    "studio": "node sidecars/liquid_glass_studio/main.mjs",
+    "doctor": "node host/cli.mjs doctor",
+    "status": "node host/cli.mjs status",
+    "attach": "node host/cli.mjs attach",
+    "detach": "node host/cli.mjs detach",
+    "enable-autostart": "node host/cli.mjs enable-autostart",
+    "disable-autostart": "node host/cli.mjs disable-autostart"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "agy-liquid-glass-input",
+  "displayName": "Liquid Glass UI",
+  "description": "Global Apple Liquid Glass UI & Motion Suite for Antigravity — 165Hz GPU-optimized dynamic refraction, adaptive composer, floating sidebar, Settings glass, conversation cards, FastPick palette, workbench panes, and 6 curated presets.",
+  "version": "2.0.0",
+  "logo": "assets/logo.svg",
+  "author": "Antigravity Liquid Glass Studio",
+  "suggestedPrompts": [
+    "Open the Liquid Glass UI studio panel",
+    "Switch Liquid Glass UI to Ultra Liquid or Apple Dark Glass preset",
+    "Check Liquid Glass UI host connection and performance status"
+  ]
+}

@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-CN" class="theme-dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity — Liquid Glass Workbench</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    body[data-agy-theme="dark"] {
+      background-color: #0b0c0f;
+      background-image:
+        radial-gradient(60% 45% at 50% 88%, rgba(214, 198, 176, 0.08), transparent 65%),
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+      color: #f5f5f7;
+      --wb-sidebar: #111216;
+      --wb-border: rgba(255, 255, 255, 0.08);
+      --wb-muted: rgba(235, 235, 245, 0.54);
+      --wb-card: rgba(255, 255, 255, 0.045);
+      --wb-user-bg: rgba(255, 255, 255, 0.10);
+      --wb-composer-native: #15161b;
+    }
+    body[data-agy-theme="light"] {
+      background-color: #f0f1f5;
+      background-image:
+        radial-gradient(60% 45% at 50% 88%, rgba(204, 186, 162, 0.22), transparent 65%),
+        linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+      color: #1d1d1f;
+      --wb-sidebar: #f8f8fa;
+      --wb-border: rgba(15, 23, 42, 0.085);
+      --wb-muted: rgba(29, 29, 31, 0.54);
+      --wb-card: rgba(255, 255, 255, 0.78);
+      --wb-user-bg: #1d1d1f;
+      --wb-composer-native: #ffffff;
+    }
+
+    .agy-shell { display: flex; width: 100vw; height: 100vh; }
+
+    [data-testid="sidebar-split"] { display: flex; width: 100%; height: 100%; }
+
+    .sb-col-wrap {
+      width: 256px; flex-shrink: 0; height: 100vh;
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+    .sb-col-wrap.collapsed { width: 0; opacity: 0; overflow: hidden; }
+
+    .bg-sidebar {
+      width: 100%; height: 100%; background: var(--wb-sidebar);
+      border-right: 1px solid var(--wb-border); display: flex; flex-direction: column;
+      padding: 10px 8px; gap: 8px;
+    }
+
+    .sb-top-icons { display: flex; align-items: center; gap: 6px; padding: 2px 4px; }
+    .sb-ico-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent;
+      color: inherit; cursor: pointer; display: grid; place-items: center; font-size: 13px;
+    }
+    [data-testid="sidebar-navigation-items"] { display: flex; flex-direction: column; gap: 3px; }
+    .sb-nav-row {
+      display: flex; align-items: center; justify-content: space-between; width: 100%;
+      padding: 7px 10px; border-radius: 10px; border: 0; background: transparent;
+      color: inherit; text-align: left; font-size: 12.5px; cursor: pointer; text-decoration: none;
+    }
+    .sb-kbd { font-size: 10.5px; padding: 2px 6px; border-radius: 6px; opacity: 0.72; }
+    .sb-sec-hdr {
+      font-size: 11px; color: var(--wb-muted); padding: 6px 8px 4px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    [data-testid="conversation-list-sidebar"] { display: flex; flex-direction: column; gap: 3px; flex: 1; overflow-y: auto; }
+    [data-testid="conversation-row-sidebar"] {
+      position: relative; display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 9px; cursor: pointer; font-size: 12.5px;
+      color: var(--wb-muted);
+    }
+    [data-testid="conversation-row-sidebar"][data-selected="true"] {
+      color: inherit; font-weight: 600; background: var(--wb-card);
+    }
+    [data-testid="conversation-row-sidebar"][data-selected="true"]::before {
+      content: ""; position: absolute; left: 3px; top: 7px; bottom: 7px; width: 2.5px; border-radius: 99px;
+    }
+    .conv-time { font-size: 11px; opacity: 0.56; margin-left: 8px; flex-shrink: 0; }
+
+    main[data-testid="main-content-body"] {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; height: 100vh;
+    }
+
+    .top-toolbar {
+      height: 50px; padding: 0 18px; border-bottom: 1px solid var(--wb-border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    }
+    .tb-group { display: flex; align-items: center; gap: 8px; }
+    .tb-btn {
+      height: 28px; padding: 0 11px; border-radius: 8px;
+      border: 1px solid var(--wb-border); background: var(--wb-card); color: inherit;
+      font-size: 12px; font-weight: 540; cursor: pointer;
+    }
+
+    [data-testid="conversation-view"] {
+      flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column;
+    }
+
+    .scroll-host {
+      flex: 1; min-height: 0; position: relative;
+    }
+
+    [data-testid="autoscroll-viewport"] {
+      height: 100%; overflow-y: auto;
+    }
+
+    .scroll-inner {
+      max-width: 820px; width: 100%; margin: 0 auto;
+      padding: 24px 24px 80px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+
+    .msg { max-width: 80%; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.58; }
+    .msg.user {
+      align-self: flex-end; background: var(--wb-user-bg);
+      border: 1px solid var(--wb-border);
+      color: #fff;
+    }
+    .msg.ai { align-self: flex-start; background: var(--wb-card); border: 1px solid var(--wb-border); }
+    .msg pre {
+      margin: 8px 0 0; padding: 12px; border-radius: 10px;
+      background: rgba(18, 19, 24, 0.78); color: #d1d5db;
+      font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12px; overflow-x: auto;
+    }
+
+    .arch-card {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      padding: 16px; border-radius: 16px; border: 1px solid var(--wb-border); background: var(--wb-card);
+    }
+    .arch-tile {
+      padding: 14px; border-radius: 12px; font-size: 12px; line-height: 1.5;
+      border: 1px solid var(--wb-border);
+    }
+    .arch-tile.t1 { background: linear-gradient(135deg, rgba(196, 174, 148, 0.28), rgba(148, 128, 108, 0.14)); }
+    .arch-tile.t2 { background: linear-gradient(135deg, rgba(168, 178, 192, 0.28), rgba(118, 128, 142, 0.14)); }
+    .arch-tile.t3 { background: linear-gradient(135deg, rgba(154, 178, 166, 0.28), rgba(108, 132, 120, 0.14)); }
+
+    /* Matches real Antigravity non-floating flex dock -> upgraded by ComposerAdapter to floating dock! */
+    .composer-flex-dock {
+      position: relative; width: 100%; padding: 0 16px 16px; flex-shrink: 0;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .composer-width-wrapper {
+      width: 100%; max-width: 768px;
+    }
+    .surface-composer-card {
+      background: var(--wb-composer-native);
+      border: 1px solid var(--wb-border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .attachments-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .att-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px;
+      background: var(--wb-card); border: 1px solid var(--wb-border);
+    }
+
+    [data-testid="composer-editor"] {
+      width: 100%; border: 0; outline: none; background: transparent; color: inherit;
+      font-family: inherit; font-size: 15px; line-height: 1.5; resize: none;
+    }
+
+    .agy-composer-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .footer-left { display: flex; align-items: center; gap: 6px; }
+    .footer-chip {
+      height: 28px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--wb-border); background: var(--wb-card); color: inherit;
+      font-size: 12px; font-weight: 540; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    [data-testid="send-button"] {
+      width: 32px; height: 32px; border-radius: 999px; border: 0;
+      background: #f5f5f7; color: #111114; font-size: 15px; font-weight: 650; cursor: pointer;
+    }
+  </style>
+</head>
+<body data-agy-theme="dark">
+  <div class="agy-shell">
+    <div data-testid="sidebar-split">
+      <div class="sb-col-wrap" id="sidebar">
+        <div class="bg-sidebar">
+          <div class="sb-top-icons">
+            <button type="button" class="sb-ico-btn" data-testid="sidebar-toggle" title="侧边栏">✦</button>
+            <button type="button" class="sb-ico-btn" title="后退">←</button>
+            <button type="button" class="sb-ico-btn" title="前进">→</button>
+            <button type="button" class="sb-ico-btn" data-testid="sidebar-search-button" title="搜索">⌕</button>
+          </div>
+          <div data-testid="sidebar-navigation-items">
+            <a href="#new" class="sb-nav-row" data-testid="new-conversation-button" id="newConvBtn">
+              <span>新建会话</span>
+              <kbd class="sb-kbd">Ctrl+N</kbd>
+            </a>
+            <button type="button" class="sb-nav-row" data-testid="automations-button">自动化</button>
+            <button type="button" class="sb-nav-row">插件</button>
+            <button type="button" class="sb-nav-row">详细上下文</button>
+          </div>
+          <div class="h-px" style="height:1px;"></div>
+          <div data-testid="conversation-list-sidebar">
+            <div class="sb-sec-hdr" data-sidebar-section-drop-id="idle">
+              <span>空闲</span>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="sb-ico-btn" style="width:20px;height:20px;" data-testid="sidebar-add-project-button">+</button>
+                <button type="button" class="sb-ico-btn" style="width:20px;height:20px;" data-testid="customize-sidebar-button">≡</button>
+              </div>
+            </div>
+            <div id="convList" style="display:flex;flex-direction:column;gap:3px;"></div>
+            <button type="button" class="sb-nav-row" style="opacity:0.65;margin-top:4px;">收起</button>
+          </div>
+        </div>
+      </div>
+
+      <main data-testid="main-content-body">
+        <div class="top-toolbar">
+          <div class="tb-group">
+            <button type="button" class="tb-btn" id="toggleSidebarBtn">侧边栏</button>
+            <span id="convTitle" style="font-size:13px;font-weight:620;"></span>
+          </div>
+          <div class="tb-group" data-testid="pane-titlebar-toolbar">
+            <div class="tb-group">
+              <button type="button" class="tb-btn" data-testid="open-editor-empty" title="打开 IDE">打开 IDE</button>
+              <button type="button" class="tb-btn" id="toggleThemeBtn" title="切换明暗">切换明暗</button>
+              <button type="button" class="tb-btn" id="openStudioBtn" title="打开设置面板">打开设置面板</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="conversationMount" style="flex:1;min-height:0;display:flex;flex-direction:column;"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/dist/host-runtime.js"></script>
+  <script>
+    (function () {
+      const boot = window.__LGC_SIDECAR_BOOT__ || {};
+      const token = boot.token || new URLSearchParams(location.search).get('token') || '';
+      const origin = boot.origin || location.origin;
+
+      const conversations = [
+        {
+          id: 'conv-1',
+          title: 'Apple Liquid Glass 光学交互验证',
+          model: 'Gemini 4 Pro',
+          messages: [
+            { role: 'user', text: '测试悬浮式 Apple Liquid Glass 输入框在真实对话流上方的柔焦、折射与自适应尺寸表现。' },
+            { role: 'ai', text: '输入框底部容器已升级为悬浮层，聊天内容直接从玻璃正后方自然流过。可在设置面板或右上角 Glass 控制中心实时微调所有参数。' },
+            { role: 'arch' },
+            { role: 'ai', code: 'backdrop-filter: url(#agy-lgc-refract-filter) blur(28px) saturate(150%);\n/* Chained single-pass optical lens + Fresnel 1px rim */' },
+            { role: 'ai', text: '尝试在下方输入框输入多行文本、按 Shift+Enter 换行、Enter 发送，或切换明暗背景观察自适应玻璃表现。' },
+          ],
+        },
+        {
+          id: 'conv-2',
+          title: '多会话切换与生命周期持久化',
+          model: 'Gemini 4 Flash',
+          messages: [
+            { role: 'user', text: '切换对话或新建对话时，输入框是否自动保持当前液态玻璃配置？' },
+            { role: 'ai', text: '是的，DOM 重建后会自动无感挂载并同步全部光学与尺寸参数，无重复监听器残留。' },
+          ],
+        },
+      ];
+
+      let activeId = 'conv-1';
+      const models = ['Gemini 4 Pro', 'Gemini 4 Flash', 'Gemini 4 Carbon'];
+
+      function renderSidebar() {
+        const list = document.getElementById('convList');
+        list.textContent = '';
+        for (const [idx, c] of conversations.entries()) {
+          const row = document.createElement('div');
+          row.setAttribute('data-testid', 'conversation-row-sidebar');
+          row.setAttribute('data-selected', c.id === activeId ? 'true' : 'false');
+          row.dataset.convId = c.id;
+          const titleSpan = document.createElement('span');
+          titleSpan.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+          titleSpan.textContent = c.title;
+          const timeSpan = document.createElement('span');
+          timeSpan.className = 'conv-time';
+          timeSpan.textContent = idx === 0 ? '8m' : `${idx * 4 + 1}h`;
+          row.append(titleSpan, timeSpan);
+          row.addEventListener('click', () => {
+            activeId = c.id;
+            renderSidebar();
+            mountConversation();
+          });
+          list.appendChild(row);
+        }
+      }
+
+      function mountConversation() {
+        const conv = conversations.find((c) => c.id === activeId) || conversations[0];
+        document.getElementById('convTitle').textContent = conv.title;
+
+        const mount = document.getElementById('conversationMount');
+        mount.textContent = '';
+
+        const view = document.createElement('div');
+        view.setAttribute('data-testid', 'conversation-view');
+        view.setAttribute('data-cascade-id', conv.id);
+
+        const scrollHost = document.createElement('div');
+        scrollHost.className = 'scroll-host';
+
+        const viewport = document.createElement('div');
+        viewport.setAttribute('data-testid', 'autoscroll-viewport');
+
+        const inner = document.createElement('div');
+        inner.className = 'scroll-inner';
+        viewport.appendChild(inner);
+        scrollHost.appendChild(viewport);
+
+        const renderMessages = () => {
+          inner.textContent = '';
+          for (const m of conv.messages) {
+            if (m.role === 'arch') {
+              const card = document.createElement('div');
+              card.className = 'arch-card';
+              const specs = [
+                ['t1', 'Warm Limestone', '暖灰石材色阶 · 测试环境色彩微染与高光温润度'],
+                ['t2', 'Anodized Aluminum', '阳极氧化铝色阶 · 测试曲面边缘折射与文字清晰度'],
+                ['t3', 'Mineral Celadon', '矿物青瓷色阶 · 测试三区局部色彩采样与明度平衡'],
+              ];
+              for (const [cls, title, desc] of specs) {
+                const tile = document.createElement('div');
+                tile.className = 'arch-tile ' + cls;
+                const st = document.createElement('strong');
+                st.textContent = title;
+                const p = document.createElement('div');
+                p.style.marginTop = '4px';
+                p.style.opacity = '0.8';
+                p.textContent = desc;
+                tile.append(st, p);
+                card.appendChild(tile);
+              }
+              inner.appendChild(card);
+            } else {
+              const div = document.createElement('div');
+              div.className = 'msg ' + m.role;
+              if (m.text) {
+                const p = document.createElement('div');
+                p.textContent = m.text;
+                div.appendChild(p);
+              }
+              if (m.code) {
+                const pre = document.createElement('pre');
+                pre.textContent = m.code;
+                div.appendChild(pre);
+              }
+              inner.appendChild(div);
+            }
+          }
+        };
+        renderMessages();
+
+        // Exact Antigravity DOM hierarchy: flex dock -> 768px width wrapper -> agent-input-box -> surface-composer -> surface-composer-card
+        const dock = document.createElement('div');
+        dock.className = 'composer-flex-dock';
+
+        const widthWrap = document.createElement('div');
+        widthWrap.className = 'composer-width-wrapper';
+
+        const inputBox = document.createElement('div');
+        inputBox.setAttribute('data-testid', 'agent-input-box');
+
+        const surfComp = document.createElement('div');
+        surfComp.id = 'antigravity.agentSidePanelInputBox';
+        surfComp.className = 'surface-composer';
+
+        const card = document.createElement('div');
+        card.className = 'surface-composer-card';
+
+        const attBar = document.createElement('div');
+        attBar.className = 'attachments-bar';
+        let pendingFiles = [];
+        const renderAttachments = () => {
+          attBar.textContent = '';
+          for (const f of pendingFiles) {
+            const chip = document.createElement('span');
+            chip.className = 'att-chip';
+            chip.textContent = f;
+            attBar.appendChild(chip);
+          }
+        };
+
+        const editor = document.createElement('textarea');
+        editor.setAttribute('data-testid', 'composer-editor');
+        editor.rows = 1;
+        editor.placeholder = '向 Antigravity 提问… (Enter 发送，Shift + Enter 换行)';
+
+        const footer = document.createElement('div');
+        footer.className = 'agy-composer-footer';
+
+        const left = document.createElement('div');
+        left.className = 'footer-left';
+
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.style.display = 'none';
+        fileInput.addEventListener('change', () => {
+          if (fileInput.files && fileInput.files[0]) {
+            pendingFiles.push(fileInput.files[0].name);
+            renderAttachments();
+          }
+        });
+
+        const attachBtn = document.createElement('button');
+        attachBtn.type = 'button';
+        attachBtn.className = 'footer-chip';
+        attachBtn.setAttribute('data-testid', 'attach-button');
+        attachBtn.textContent = '+ 上下文';
+        attachBtn.addEventListener('click', () => fileInput.click());
+
+        const modelBtn = document.createElement('button');
+        modelBtn.type = 'button';
+        modelBtn.className = 'footer-chip';
+        modelBtn.setAttribute('data-testid', 'model-selector-trigger');
+        modelBtn.textContent = conv.model;
+        modelBtn.addEventListener('click', () => {
+          const idx = (models.indexOf(conv.model) + 1) % models.length;
+          conv.model = models[idx];
+          modelBtn.textContent = conv.model;
+        });
+
+        left.append(attachBtn, modelBtn, fileInput);
+
+        const sendBtn = document.createElement('button');
+        sendBtn.type = 'button';
+        sendBtn.setAttribute('data-testid', 'send-button');
+        sendBtn.setAttribute('aria-label', 'Send message');
+        sendBtn.textContent = '↑';
+
+        const doSend = () => {
+          const txt = editor.value.trim();
+          if (!txt && pendingFiles.length === 0) return;
+          const label = pendingFiles.length ? `${txt} [${pendingFiles.join(', ')}]` : txt;
+          conv.messages.push({ role: 'user', text: label });
+          conv.messages.push({ role: 'ai', text: `已收到（${conv.model}）：${label}` });
+          editor.value = '';
+          pendingFiles = [];
+          renderAttachments();
+          renderMessages();
+          viewport.scrollTop = viewport.scrollHeight;
+          editor.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+
+        sendBtn.addEventListener('click', doSend);
+        editor.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            doSend();
+          }
+        });
+
+        footer.append(left, sendBtn);
+        card.append(attBar, editor, footer);
+        surfComp.appendChild(card);
+        inputBox.appendChild(surfComp);
+        widthWrap.appendChild(inputBox);
+        dock.appendChild(widthWrap);
+        view.append(scrollHost, dock);
+        mount.appendChild(view);
+
+        requestAnimationFrame(() => {
+          viewport.scrollTop = viewport.scrollHeight;
+        });
+      }
+
+      document.getElementById('newConvBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        const id = 'conv-' + (conversations.length + 1);
+        conversations.unshift({
+          id,
+          title: '新对话 #' + (conversations.length + 1),
+          model: 'Gemini 4 Pro',
+          messages: [{ role: 'ai', text: '新对话已自动应用 Apple Liquid Glass 输入框。' }],
+        });
+        activeId = id;
+        renderSidebar();
+        mountConversation();
+      });
+
+      document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('collapsed');
+      });
+
+      document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+        const cur = document.body.getAttribute('data-agy-theme') === 'light' ? 'dark' : 'light';
+        document.body.setAttribute('data-agy-theme', cur);
+        document.documentElement.className = 'theme-' + cur;
+      });
+
+      document.getElementById('openStudioBtn').addEventListener('click', () => {
+        const q = token ? '?token=' + encodeURIComponent(token) : '';
+        window.open('/' + q, '_blank', 'noopener');
+      });
+
+      renderSidebar();
+      mountConversation();
+
+      if (typeof window.__agyLiquidGlassBoot === 'function') {
+        window.__agyLiquidGlassBoot({
+          sidecarOrigin: origin,
+          sidecarToken: token,
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
